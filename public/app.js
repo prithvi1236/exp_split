@@ -130,12 +130,10 @@ function carryUpi() {
   const pa = myUpi();
   if (host() && pa && !S.upi && S.cur === '₹' && S.items.length && !(R && !R.base)) act({ t: 'upi', pa, pn: hostName() || pa });
 }
-/* A guest's way to pay their share: their UPI app opens with the host and the amount filled in. */
+/* A guest's way to pay their share: a QR with the host and the amount in it, and the UPI ID to copy. */
 function payBox(c) {
   const to = payee();
-  if (!to || c <= 0) return '';
-  return `<div class="pay"><a class="btn primary block" href="${esc(UPI.link(to, c))}">Pay ${esc(to.pn)} ${fmt(c)} via UPI</a>${UPI.appButtons(to, c)}
-    <p class="muted small">To ${esc(to.pa)} · <button class="link" data-act="copy-upi">Copy UPI ID</button></p></div>`;
+  return to && c > 0 ? UPI.payPanel(to, c) : '';
 }
 /* `need` is who has a share to agree to: everyone but the host, since finalizing is how the host
    agrees. So "1/2" means one of the other two has confirmed. */
@@ -1337,7 +1335,11 @@ document.addEventListener('click', async (e) => {
     case 'share-one': shareOut(personText(id)); return;
     case 'edit-upi': openUpi(); return;
     case 'del-upi': act({ t: 'upi' }); setMyUpi(''); upiSheet.close(); break;
-    case 'copy-upi': if (payee()) { try { await navigator.clipboard.writeText(payee().pa); toast('UPI ID copied'); } catch { toast(payee().pa); } } return;
+    case 'save-qr': case 'copy-upi': case 'copy-amt': {
+      const x = !host() && payee() && compute().per.find((row) => row.p.id === R?.me);
+      if (x) await UPI.payAct(name, payee(), x.total, toast);
+      return;
+    }
     case 'image': shareImage(); return;
     case 'sel': {
       adding = false;

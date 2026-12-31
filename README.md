@@ -44,7 +44,9 @@ The host taps **Share** at the top of the Split step and sends the link. Everyon
 
 ## Paying back via UPI
 
-On ₹ bills the host taps **Get paid back via UPI** on the Result step and enters their UPI ID once; it is kept on their phone for later bills. Everyone else then gets a **Pay ₹X via UPI** button (on a shared bill, once they confirm) that opens their UPI app with the host and their share filled in, so they only enter their PIN. Chat apps don't let `upi://` links be tapped, so the share text sent to each person links to `pay.html` instead, which opens the UPI app. On iPhones, which send `upi://` to a single app, it also offers GPay, PhonePe, super.money and BHIM directly. `public/upi.js` builds the links.
+On ₹ bills the host taps **Get paid back via UPI** on the Result step and enters their UPI ID once; it is kept on their phone for later bills. Everyone else then gets a QR code with the host and their share in it (on a shared bill, once they confirm). They save it and pick it from their photos in their UPI app's Scan screen, or copy the UPI ID. The share text sent to each person links to `pay.html`, which shows the same QR.
+
+There is deliberately no "open my UPI app and pay" link. NPCI has UPI apps refuse payments to a person that start from a link, which they report as a bank limit or a security problem. A QR picked from the photos is allowed up to ₹2,000, so above that the UPI ID comes first. `public/upi.js` builds the pay box and `public/qr.js` makes the QR on the phone.
 
 ## Run locally
 
