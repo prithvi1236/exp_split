@@ -26,7 +26,7 @@
       document.getElementById('view').innerHTML = `
         <div class="grand"><div class="muted small">${c ? 'Your share' : 'Pay'}</div>${c ? `<div class="big">${fmt(c)}</div>` : ''}
           <div class="to">to ${esc(pn)}</div></div>${UPI.payPanel(to, c, note)}<p id="msg" class="small center" role="status"></p>`;
-      const say = (t) => { document.getElementById('msg').textContent = t; };
+      const say = (t) => { const msg = document.getElementById('msg'); msg.textContent = t; msg.scrollIntoView({ block: 'nearest' }); };
       document.addEventListener('click', (e) => {
         const el = e.target.closest('[data-act]');
         if (el) UPI.payAct(el.dataset.act, to, c, say, note);

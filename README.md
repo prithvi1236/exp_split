@@ -44,7 +44,7 @@ The host taps **Share** at the top of the Split step and sends the link. Everyon
 
 ## Paying back via UPI
 
-On ₹ bills the host taps **Get paid back via UPI** on the Result step and enters their UPI ID once; it is kept on their phone for later bills. Everyone else then gets a QR code with the host and their share in it (on a shared bill, once they confirm). They save it and pick it from their photos in their UPI app's Scan screen, or copy the UPI ID. The share text sent to each person links to `pay.html`, which shows the same QR.
+On ₹ bills the host taps **Get paid back via UPI** on the Result step and enters their UPI ID once; it is kept on their phone for later bills. Everyone else then gets a QR code with the host and their share in it (on a shared bill, once they confirm). They save it and pick it from their photos in their UPI app's Scan screen, or copy the UPI ID. On Android, **Pay with Google Pay** skips the saving: it opens the share menu with the QR, for them to pick Google Pay. When tried, no other UPI app took a shared QR, and none was in an iPhone's share menu. The share text sent to each person links to `pay.html`, which shows the same QR.
 
 There is deliberately no "open my UPI app and pay" link. NPCI has UPI apps refuse payments to a person that start from a link, which they report as a bank limit or a security problem. A QR picked from the photos is allowed up to ₹2,000, so above that the UPI ID comes first. `public/upi.js` builds the pay box and `public/qr.js` makes the QR on the phone.
 

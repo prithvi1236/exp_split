@@ -1335,7 +1335,7 @@ document.addEventListener('click', async (e) => {
     case 'share-one': shareOut(personText(id)); return;
     case 'edit-upi': openUpi(); return;
     case 'del-upi': act({ t: 'upi' }); setMyUpi(''); upiSheet.close(); break;
-    case 'save-qr': case 'copy-upi': case 'copy-amt': {
+    case 'share-qr': case 'save-qr': case 'copy-upi': case 'copy-amt': {
       const x = !host() && payee() && compute().per.find((row) => row.p.id === R?.me);
       if (x) await UPI.payAct(name, payee(), x.total, toast);
       return;
