@@ -305,9 +305,19 @@ details[open] .chev { transform: rotate(90deg); }
   animation: spin .8s linear infinite;
 }
 @keyframes spin { to { transform: rotate(360deg); } }
-.card.live { border-style: dashed; }
 /* only the newest row animates */
-.card.live .row:last-child:not(.sub) { animation: pop .25s ease-out; }
+.card.live .row.new { animation: pop .25s ease-out; }
+/* Grey stand-ins for what is still being read. Text-sized, so nothing moves when the real text lands. */
+.skel {
+  --sheen: color-mix(in srgb, var(--muted) 10%, var(--card));
+  display: inline-block; height: .8em; border-radius: 6px; vertical-align: middle; max-width: 100%;
+  background: linear-gradient(100deg, transparent 30%, var(--sheen) 50%, transparent 70%) 0 0 / 300% 100%,
+    color-mix(in srgb, var(--muted) 24%, var(--card));
+  animation: shimmer 1.4s linear var(--sk, 0s) infinite;
+}
+.skel.field { width: 120px; height: 40px; border-radius: 10px; flex: none; }
+@keyframes shimmer { from { background-position: 100% 0, 0 0; } to { background-position: 0 0, 0 0; } }
+@media (prefers-reduced-motion: reduce) { .skel, .card.live .row.new { animation: none; } }
 @keyframes pop { from { opacity: 0; transform: translateY(4px); } }
 .toast {
   position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); transform: translateX(-50%);

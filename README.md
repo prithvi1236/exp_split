@@ -21,7 +21,7 @@ A phone-first PWA: scan a bill, add people, tap who shared what, share the resul
 
 - *Thinking off for the first read.* On one test bill the same model gave its first item at 2 s (7 s total) with thinking off, against 35 s (44 s total) with it on. `CHEAP_REASONING` and `STRONG_REASONING` in `wrangler.toml` control this; the double-check keeps thinking on.
 - *Streaming.* `/api/scan` returns JSON lines: an `item` event as each item is read, then a `result` with the checked reading. The app shows items as they arrive.
-- *Background scan.* There is no wait screen. A status strip shows progress on every step, and the user can add people while the bill is read. Assigning items waits until reading is done.
+- *Background scan.* There is no wait screen. Skeleton rows stand in for the items and are replaced one by one as they are read. A status strip shows progress on every step, and the user can add people while the bill is read. Assigning items waits until reading is done.
 
 **Slow models.** Free vision models have taken about 140 s. The app makes one request per model (`tier: "cheap"`, then `"strong"`), waits up to 200 s for each, and keeps the screen awake. The function waits up to `MODEL_TIMEOUT_MS` (default 170 s) per model and sends a blank line every 10 s so the connection never looks idle.
 

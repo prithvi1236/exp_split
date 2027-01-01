@@ -168,20 +168,44 @@ function go(step) {
 }
 
 /* ---------- views ---------- */
+/* While a bill is being read, grey rows stand where its items will be, and each one is replaced as
+   its item arrives. Redraws restart CSS animations, so the shimmer is offset by the clock to keep
+   sweeping smoothly. */
+const SHIMMER_MS = 1400, SKEL_ROWS = 6;
+const skel = (w) => `<span class="skel" style="width:${w}"></span>`;
+const shimmer = () => `style="--sk:-${Date.now() % SHIMMER_MS}ms"`;
+function skelRows() {
+  const n = scanning.items.length;
+  // A second reading knows how many items the first one found; otherwise two rows always say "more to come".
+  const count = scanning.expect ? (n ? Math.max(0, scanning.expect - n) : 0) : Math.max(2, SKEL_ROWS - n);
+  return Array.from({ length: count }, (_, k) => {
+    const i = n + k;
+    return `<div class="row" aria-hidden="true">
+      <span class="grow"><div class="name">${skel(['62%', '45%', '70%', '52%', '38%'][i % 5])}</div>
+      ${i % 3 === 1 ? `<div class="sub">${skel('72px')}</div>` : ''}</span>
+      <span class="amt">${skel(['58px', '46px', '52px'][i % 3])}</span></div>`;
+  }).join('');
+}
 function liveItems() {
   if (!scanning) return '';
-  return `<div class="card live">
-    <div class="row sub">${scanning.items.length ? 'Found so far (you can edit once reading is done)' : 'Looking for items…'}</div>
-    ${scanning.items.map((i) => `<div class="row">
+  const last = scanning.items.length - 1, fresh = last + 1 > (scanning.drawn || 0);
+  scanning.drawn = last + 1;
+  return `<div class="card live" ${shimmer()}>
+    ${scanning.items.map((i, k) => `<div class="row ${fresh && k === last ? 'new' : ''}">
       <span class="grow"><div class="name">${esc(i.name)}</div>
       ${i.qty !== 1 ? `<div class="sub">${i.qty} × ${fmt(Math.round(cents(i.total) / i.qty))}</div>` : ''}</span>
       <span class="amt">${fmt(cents(i.total))}</span></div>`).join('')}
+    ${skelRows()}
   </div>`;
 }
+const skelTotals = () => `<div class="card totals" ${shimmer()} aria-hidden="true">
+    <div class="row"><span class="grow">Items subtotal</span><span class="amt">${skel('64px')}</span></div>
+    <div class="row"><span class="grow">Bill total<div class="sub">as printed, with tax and tip</div></span><span class="skel field"></span></div>
+  </div>`;
 
 function billView() {
   if (!S.items.length && scanning) {
-    return `<p class="lead">Reading your bill. No need to wait here: go ahead and add people on the next step.</p>${liveItems()}`;
+    return `<p class="lead">Your items are on the way. You can add people on the next step meanwhile.</p>${liveItems()}${skelTotals()}`;
   }
   if (!S.items.length) {
     return `<div class="empty">
@@ -1123,7 +1147,7 @@ async function shrink(file) {
   return c.toDataURL('image/jpeg', 0.8);
 }
 const SCAN_TIMEOUT_MS = 200000;   // per model; free models have taken ~140 s
-let scanning = null;              // { phase, t0, items: [] } while a bill is being read in the background
+let scanning = null;              // { phase, t0, items: [], drawn, expect } while a bill is being read in the background
 let scanCtl = null, scanCancelled = false;
 
 /* Reads the function's stream of JSON lines: item events as they arrive, then the final result. */
@@ -1167,7 +1191,9 @@ async function offlineScan(image) {
 function scanTick() {
   if (!scanning) return;
   const s = Math.floor((Date.now() - scanning.t0) / 1000), n = scanning.items.length;
-  $('#scanMsg').textContent = `${scanning.phase}… ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}${n ? ` · ${n} item${n > 1 ? 's' : ''} so far` : ''}`;
+  // A running clock makes a short wait feel long, so it only shows once the wait is a long one.
+  const clock = s >= 20 ? ` ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : '';
+  $('#scanMsg').textContent = `${scanning.phase}…${clock}${n ? ` · ${n} item${n > 1 ? 's' : ''} so far` : ''}`;
 }
 /* Refresh the live list, but never while the user is typing in a field. */
 function scanLive() {
@@ -1184,7 +1210,7 @@ async function scan(file) {
   render();
   try { lock = await navigator.wakeLock?.request('screen'); } catch {}
   const onItem = (item, index) => {
-    if (index === 0) scanning.items = [];          // a second reading replaces the first
+    if (index === 0) { scanning.items = []; scanning.drawn = 0; }   // a second reading replaces the first
     scanning.items.push(item);
     scanLive();
   };
@@ -1199,7 +1225,7 @@ async function scan(file) {
       data = await offlineScan(image);             // OpenRouter or the network is down: read it on the device
     }
     if (!data.verified && data.source !== 'ocr') {
-      scanning.phase = 'Double-checking the numbers'; scanning.t0 = Date.now(); scanLive();
+      scanning.phase = 'Double-checking the numbers'; scanning.expect = data.items.length; scanning.t0 = Date.now(); scanLive();
       try {
         const second = await callScan(image, 'strong', onItem);
         if (second.verified || second.issues.length <= data.issues.length) data = second;
