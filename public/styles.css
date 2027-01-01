@@ -421,6 +421,7 @@ a.btn { text-decoration: none; }
 .pay .link { font-size: 13px; padding: 0; }
 .center { text-align: center; }
 p.center { margin: 4px 0 14px; }
+p.center .link { font-size: inherit; }
 .row.upi-add { width: 100%; margin-bottom: 12px; border: 1px dashed var(--line); border-radius: var(--radius); }
 
 /* Bill meter: the people row's bottom edge fills in each person's colour */

@@ -447,7 +447,7 @@ function hostTip(one) {
   if (!learned('pick')) return ['pick', `Tap everything ${name} had. Tap another name to switch person.`];
   if (!picks) return null;
   if (!learned('held')) return ['held', 'Shared something? Hold another name to pick for both together.'];
-  if (!R && !learned('share')) return ['share', 'Let everyone pick their own items on their phone. <button class="link" data-act="share-bill">Share the bill</button>'];
+  if (!R && !learned('share')) return ['share', 'Let everyone pick their own items on their phone. <button class="link" data-act="share-bill">Invite them</button>'];
   if (!learned('more') && S.items.some((it) => itemOpts(it).length && sharers(it).length >= 2))
     return ['more', 'Not an even split? Tap <b>⋯</b> on an item for more ways to split it.'];
   if (!learned('rename')) return ['rename', `Tap ${name} again to rename or remove them.`];
@@ -487,12 +487,12 @@ const HELP = {
       'Items with a count, like 3 lassis, show one slot each. Tap a free slot to take one, or a filled slot to share it.',
       '<b>⋯</b> on an item: split it unevenly, share it as one, or split it by unit.',
       'The line under the names fills with each person\'s colour as items get picked. <b>Quick round</b> shows what is left one card at a time. <b>Share the rest</b> splits what is left between everyone.',
-      '<b>Share</b> at the top lets everyone pick their own items on their phone. Tap a picked name again to rename or remove them.']],
+      '<b>Invite</b> at the top lets everyone pick their own items on their phone. Tap a picked name again to rename or remove them.']],
     ['The split', [
       'Each share includes that person\'s part of tax and tip. Tap a person to see their items.',
       'From there, send them their share, or confirm for someone without a phone.',
-      'Once shared, <b>Finalize</b> locks the split when you are happy. <b>Reopen</b> unlocks it.',
-      'Share the whole split as a picture or as text for the group chat.']],
+      '<b>Invite</b> people to check their own share on their phone. After that, <b>Finalize</b> locks the split when you are happy. <b>Reopen</b> unlocks it.',
+      '<b>Send the result</b> to the group chat as text, or send it as a picture.']],
   ],
   guest: [
     null,
@@ -722,6 +722,7 @@ function resultView() {
     : `<button class="row add upi-add" data-act="edit-upi">Get paid back via UPI: add your UPI ID</button>`;
   return `${room}<div class="grand"><div class="muted small">Bill total</div><div class="big">${fmt(r.total)}</div>
       <div class="check">✓ Shares add up to ${fmt(r.per.reduce((a, x) => a + x.total, 0))}</div></div>
+    ${R ? '' : `<p class="muted small center">Want everyone to check their share${S.cur === '₹' ? ' and pay' : ''}? <button class="link" data-act="share-bill">Invite them</button></p>`}
     ${upi}
     ${r.per.map(({ p, total, lines, extra }) => `<details class="card" data-p="${p.id}">
       <summary class="row">${av(p)}
@@ -734,8 +735,8 @@ function resultView() {
       ${R && !S.locked && asks(p.id) && !ok.has(p.id) ? `<button class="row add" data-act="ok-for" data-p="${p.id}">Confirm for ${esc(p.name)}</button>` : ''}
       <button class="row add" data-act="share-one" data-id="${p.id}">Send ${esc(p.name)} their share</button></details>`).join('')}
     <div class="pair">
-      <button class="btn ghost" data-act="image">Share as image</button>
-      <button class="btn ghost" data-act="copy">Copy as text</button>
+      <button class="btn ghost" data-act="image">Send as image</button>
+      <button class="btn ghost" data-act="copy">Copy text</button>
     </div>`;
 }
 
@@ -814,14 +815,15 @@ function render() {
   save();
   const isHost = host(), first = isHost ? 0 : 1;
   const mine = S.people.find((p) => p.id === selfId())?.name || myName();
-  // On the host's Split and Result steps the header offers sharing (and how many have confirmed) in place of
-  // the name chip; the host renames themself from their own tile there.
-  const shareTop = $('#shareTop'), sharing = isHost && !S.locked && S.step >= 1 && S.items.length > 0 && !(R && !R.base);
+  // On the host's Split step the header offers Invite in place of the name chip; the host renames themself from
+  // their own tile there. On Result it stays only once the bill is shared, for how many have confirmed: before
+  // that the page has its own invite line, so that sending the result is the one main button.
+  const shareTop = $('#shareTop'), sharing = isHost && !S.locked && (S.step === 1 || (S.step === 2 && !!R)) && S.items.length > 0 && !(R && !R.base);
   shareTop.hidden = !sharing;
   if (sharing) {
     const { done: n, need } = R ? status() : { done: 0, need: [] };
-    shareTop.innerHTML = `${SHARE}<span>${R ? 'Invite' : 'Share'}</span>${R && need.length ? `<b>${offline ? '…' : `${n}/${need.length} ✓`}</b>` : ''}`;
-    shareTop.setAttribute('aria-label', !R ? 'Share the bill so everyone picks their own items'
+    shareTop.innerHTML = `${SHARE}<span>Invite</span>${R && need.length ? `<b>${offline ? '…' : `${n}/${need.length} ✓`}</b>` : ''}`;
+    shareTop.setAttribute('aria-label', !R ? 'Invite everyone to pick their own items'
       : offline ? 'Invite more people · reconnecting' : `Invite more people · ${n} of ${need.length} confirmed`);
   }
   $('#meChip').hidden = !mine || sharing;
@@ -876,7 +878,7 @@ function render() {
   if (S.step === 2) {
     const st = R && !S.locked && !isHost ? status() : null, x = st?.r.per.find((row) => row.p.id === R.me);
     off = !!x && st.ok.has(x.p.id);
-    label = !R || S.locked ? 'Share the split' : isHost ? 'Finalize the split' : off ? 'Confirmed ✓' : `Confirm ${fmt(x.total)}`;
+    label = !R || S.locked ? 'Send the result' : isHost ? 'Finalize the split' : off ? 'Confirmed ✓' : `Confirm ${fmt(x.total)}`;
   } else if (np) { const n = unassigned().length; label = `Next: ${np.name} · ${n} item${n > 1 ? 's' : ''} left`; }
   else if (jumpable()) { const n = unassigned().length; label = `⚡ Quick round · ${n} left`; }
   else if (block && (S.step > 0 || S.items.length || scanning)) label = block;
