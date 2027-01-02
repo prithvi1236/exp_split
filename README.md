@@ -16,6 +16,7 @@ A phone-first PWA: scan a bill, add people, tap who shared what, share the resul
 2. The cheap model returns items, charges, discounts, subtotal and total as JSON.
 3. The function checks the arithmetic (qty × unit price = line total, items = subtotal, items + charges − discounts = total).
 4. If it adds up, done. If not, the strong model retries. If that still fails, the app shows the items with a warning and highlights the lines that don't add up.
+5. If the cheap model fails outright (retired, overloaded, too slow), the app goes to the strong model, and only then to the offline reader below.
 
 **Feels fast.** Three things keep the wait short:
 
@@ -27,7 +28,7 @@ A phone-first PWA: scan a bill, add people, tap who shared what, share the resul
 
 ## Offline fallback (Tesseract.js)
 
-If `/api/scan` fails (OpenRouter down, timeout, no key) or the phone is offline, the app reads the bill on the device with Tesseract.js and a rough line parser, then shows a note to check the result. It is less accurate than the vision model. Tesseract.js, its wasm core and the English data (about 10 MB) live in `public/tess/`; the service worker downloads them in the background on the first online visit, so offline use works without scanning a bill first. No server setup is needed.
+If `/api/scan` fails (no key, or both models fail) or the phone is offline, the app reads the bill on the device with Tesseract.js and a rough line parser, then shows a note to check the result. It is less accurate than the vision model. Tesseract.js, its wasm core and the English data (about 10 MB) live in `public/tess/`; the service worker downloads them in the background on the first online visit, so offline use works without scanning a bill first. No server setup is needed.
 
 ## Shared bills
 

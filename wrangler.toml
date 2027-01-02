@@ -4,7 +4,7 @@ pages_build_output_dir = "public"
 
 # Models are plain config: change them here (or in the Cloudflare dashboard) without touching code.
 [vars]
-CHEAP_MODEL = "inclusionai/ling-3.0-flash-vl"
+CHEAP_MODEL = "qwen/qwen4-35b-a3b"
 STRONG_MODEL = "qwen/qwen3.8-flash"
 # Free models can be slow (140 s seen). Per-model wait, in milliseconds.
 MODEL_TIMEOUT_MS = "170000"

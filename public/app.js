@@ -1218,15 +1218,23 @@ async function scan(file) {
   };
   try {
     const image = await shrink(file);
-    let data;
+    let data, usedStrong = false;
     try {
       if (!navigator.onLine) throw Object.assign(new Error('offline'), { fallback: true });
-      data = await callScan(image, 'cheap', onItem);
+      try {
+        data = await callScan(image, 'cheap', onItem);
+      } catch (e) {
+        // The server is up but this model is not (retired, overloaded, too slow): the strong one may still work.
+        if (scanCancelled || !['model_failed', 'model_timeout'].includes(e.message)) throw e;
+        usedStrong = true;
+        scanning.phase = 'Trying another reader'; scanning.items = []; scanning.drawn = 0; scanning.t0 = Date.now(); scanLive();
+        data = await callScan(image, 'strong', onItem);
+      }
     } catch (e) {
       if (scanCancelled || e.message === 'not_bill' || e.message === 'too_large') throw e;
-      data = await offlineScan(image);             // OpenRouter or the network is down: read it on the device
+      data = await offlineScan(image);             // both models or the network are down: read it on the device
     }
-    if (!data.verified && data.source !== 'ocr') {
+    if (!data.verified && data.source !== 'ocr' && !usedStrong) {
       scanning.phase = 'Double-checking the numbers'; scanning.expect = data.items.length; scanning.t0 = Date.now(); scanLive();
       try {
         const second = await callScan(image, 'strong', onItem);

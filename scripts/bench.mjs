@@ -11,7 +11,7 @@ import { callModel, check } from '../lib/extract.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DEFAULT_MODELS = [
-  "inclusionai/ling-3.0-flash-vl",
+  "qwen/qwen4-35b-a3b",
   "qwen/qwen3.8-flash",
   "google/gemini-3.1-flash-lite",
 ];
