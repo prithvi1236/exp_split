@@ -30,6 +30,12 @@ A phone-first PWA: scan a bill, add people, tap who shared what, share the resul
 
 If `/api/scan` fails (no key, or both models fail) or the phone is offline, the app reads the bill on the device with Tesseract.js and a rough line parser, then shows a note to check the result. It is less accurate than the vision model. Tesseract.js, its wasm core and the English data (about 10 MB) live in `public/tess/`; the service worker downloads them in the background on the first online visit, so offline use works without scanning a bill first. No server setup is needed.
 
+## Failure alerts
+
+When a model fails, people still get a result from the next model or the offline reader, so `/api/scan` tells the developer by posting to `ALERT_URL`, an [ntfy](https://ntfy.sh) topic. The alert names the model and the kind of failure (retired, out of credit, too slow), never anything from the bill. The same failure is sent at most once an hour (tracked in D1). Without `ALERT_URL` no alerts are sent.
+
+Install the ntfy app, subscribe to a hard-to-guess topic name (anyone who knows it can read the alerts), and set the full URL with `npx wrangler pages secret put ALERT_URL`. Deploy again for it to take effect. Alerts only fire on scans that reach the server, so they do not cover the whole site being down.
+
 ## Shared bills
 
 The host taps **Invite** at the top of the Split step, or **Invite them** on the Result step, and sends the link. Everyone who opens it picks their name, taps what they had, and confirms their share. The host can still add people, pick for anyone, confirm for someone without a phone, and finalize. Until a bill is shared it stays on the host's phone.
